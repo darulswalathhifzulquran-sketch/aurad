@@ -607,6 +607,23 @@ class _ReaderScreenState extends State<ReaderScreen>
   late final Ticker _autoScrollTicker;
   Duration _lastAutoScrollElapsed = Duration.zero;
   double _autoScrollSpeed = 0;
+  final Set<int> _readingPointers = <int>{};
+  DateTime _resumeAutoScroll = DateTime.fromMillisecondsSinceEpoch(0);
+  Offset? _swipeStart;
+  void _pointerDown(PointerDownEvent e) {
+    if (_readingPointers.isEmpty) _swipeStart = e.position;
+    else _swipeStart = null;
+    _readingPointers.add(e.pointer);
+  }
+  void _pointerEnd(PointerEvent e) {
+    final start = _swipeStart;
+    _readingPointers.remove(e.pointer);
+    _resumeAutoScroll = DateTime.now().add(const Duration(milliseconds: 500));
+    if (_readingPointers.isEmpty) {
+      _swipeStart = null;
+    }
+  }
+
   final PageController ctrl = PageController();
   final ScrollController sc = ScrollController();
   final PdfViewerController _pdfController = PdfViewerController();
@@ -648,6 +665,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   void _autoScrollFrame(Duration elapsed) {
     final delta = elapsed - _lastAutoScrollElapsed;
     _lastAutoScrollElapsed = elapsed;
+    if (_readingPointers.isNotEmpty || DateTime.now().isBefore(_resumeAutoScroll)) return;
     final seconds = (delta.inMicroseconds / Duration.microsecondsPerSecond)
         .clamp(0.0, 0.05)
         .toDouble();
@@ -673,6 +691,7 @@ class _ReaderScreenState extends State<ReaderScreen>
 
     if (!sc.hasClients) return;
     final position = sc.position;
+    if (position.isScrollingNotifier.value) return;
     final next = (position.pixels + distance)
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
@@ -759,6 +778,7 @@ class _ReaderScreenState extends State<ReaderScreen>
           itemBuilder: (context, i) => SingleChildScrollView(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                     minWidth: c.maxWidth, minHeight: c.maxHeight),
@@ -914,11 +934,12 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ],
           ),
-          body: item.pdfAsset.isNotEmpty
-              ? _pdfBody(item.pdfAsset)
-              : paged
-                  ? _pagedBody(shown, bases)
-                  : _scrollBody(shown, bases),
+          body: Listener(
+            onPointerDown: _pointerDown,
+            onPointerUp: _pointerEnd,
+            onPointerCancel: _pointerEnd,
+            child: item.pdfAsset.isNotEmpty ? _pdfBody(item.pdfAsset) : paged ? _pagedBody(shown, bases) : _scrollBody(shown, bases),
+          ),
           bottomNavigationBar: paged
               ? BottomAppBar(
                   child: Row(
