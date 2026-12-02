@@ -514,6 +514,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           itemBuilder: (context, i) => SingleChildScrollView(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              physics: zoomed ? const ClampingScrollPhysics() : const NeverScrollableScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                     minWidth: c.maxWidth, minHeight: c.maxHeight),
@@ -708,6 +709,7 @@ class _SpeedSliderState extends State<SpeedSlider> {
     if (push == 0) return;
     final c = widget.controller;
     if (!c.hasClients) return;
+    if (c.position.isScrollingNotifier.value) return;
     final max = c.position.maxScrollExtent;
     final next = (c.offset + push * gain * 0.016).clamp(0.0, max);
     c.jumpTo(next);
