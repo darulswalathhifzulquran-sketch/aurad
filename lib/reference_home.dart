@@ -35,139 +35,79 @@ class ReferenceHome extends StatelessWidget {
     _HomeEntry('counter', 'Counter'),
   ];
 
-  Widget _missingArtwork(double scale) {
-    return ColoredBox(
-      color: const Color(0xFF041A36),
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.all(24 * scale),
-          child: Text(
-            'The approved Home artwork could not be loaded.\n'
-            'Check assets/images/aurad_reference_home.png.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFFFFF4DB),
-              fontSize: 18 * scale,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
+  static const icons = <IconData>[
+    Icons.menu_book_rounded, Icons.radio_button_checked, Icons.favorite_border,
+    Icons.volunteer_activism_outlined, Icons.auto_stories_outlined, Icons.music_note_outlined,
+    Icons.library_books_outlined, Icons.repeat_rounded, Icons.light_mode_outlined,
+    Icons.folder_open_outlined, Icons.search_rounded, Icons.calculate_outlined,
+  ];
   void _open(String id) {
-    if (id == 'search') {
-      onSearch();
-    } else if (id == 'other') {
-      onOther();
-    } else {
-      onFolder(id);
-    }
+    if (id == 'search') { onSearch(); }
+    else if (id == 'other') { onOther(); }
+    else { onFolder(id); }
   }
-
-  Widget _spot({
-    required double x,
-    required double y,
-    required double w,
-    required double h,
-    required double scale,
-    required String label,
-    required VoidCallback action,
-  }) {
-    return Positioned(
-      left: x * scale,
-      top: y * scale,
-      width: w * scale,
-      height: h * scale,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: action,
-            borderRadius: BorderRadius.circular(20 * scale),
-            splashColor: const Color(0x88E6C276),
-            highlightColor: const Color(0x44E6C276),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bg = dark ? const Color(0xFF101E29) : const Color(0xFFF7F5EF);
+    final ink = dark ? const Color(0xFFE9E5D8) : const Color(0xFF173C35);
+    final surface = dark ? const Color(0xFF192D38) : Colors.white;
     return ColoredBox(
-      color: const Color(0xFF041A36),
-      child: Center(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            var width =
-                constraints.maxWidth > 620 ? 620.0 : constraints.maxWidth;
-            if (constraints.maxHeight.isFinite) {
-              final widthForHeight =
-                  constraints.maxHeight * originalWidth / originalHeight;
-              if (width > widthForHeight) width = widthForHeight;
-            }
-            final height = width * originalHeight / originalWidth;
-            final scale = width / originalWidth;
-
-            return Center(
-              child: SizedBox(
-                width: width,
-                height: height,
-                child: Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    Positioned.fill(
-                      child: Image.asset(
-                        imagePath,
-                        fit: BoxFit.fill,
-                        errorBuilder: (_, __, ___) => _missingArtwork(scale),
-                      ),
-                    ),
-                    _spot(
-                      x: 55,
-                      y: 32,
-                      w: 120,
-                      h: 126,
-                      scale: scale,
-                      label: 'Open navigation',
-                      action: onMenu,
-                    ),
-                    _spot(
-                      x: 786,
-                      y: 28,
-                      w: 112,
-                      h: 124,
-                      scale: scale,
-                      label: 'Share',
-                      action: onShare,
-                    ),
-                    _spot(
-                      x: 921,
-                      y: 26,
-                      w: 92,
-                      h: 126,
-                      scale: scale,
-                      label: 'More options',
-                      action: onMenu,
-                    ),
-                    for (var i = 0; i < entries.length; i++)
-                      _spot(
-                        x: 49 + (i % 4) * 238,
-                        y: 508 + (i ~/ 4) * 279,
-                        w: 223,
-                        h: 263,
-                        scale: scale,
-                        label: 'Open ${entries[i].label}',
-                        action: () => _open(entries[i].id),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
+      color: bg,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+                  child: Row(children: [
+                    IconButton(onPressed: onMenu, tooltip: 'Menu', icon: Icon(Icons.menu, color: ink)),
+                    Expanded(child: Text('رياض الأذكار', textAlign: TextAlign.center,
+                      style: TextStyle(color: ink, fontSize: 30, fontWeight: FontWeight.w600))),
+                    IconButton(onPressed: onShare, tooltip: 'Share', icon: Icon(Icons.ios_share, color: ink)),
+                  ]),
+                )),
+                SliverToBoxAdapter(child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                  child: Column(children: [
+                    SizedBox(width: 66, height: 64, child: ClipRect(child: Stack(children: [
+                      Positioned(left: -27.5, top: -16, width: 512, height: 768,
+                        child: Image.asset(imagePath, fit: BoxFit.fill)),
+                    ]))),
+                    const SizedBox(height: 12),
+                    Text('RIYADUL ADKAR', style: TextStyle(color: ink, letterSpacing: 2, fontSize: 12)),
+                  ]),
+                )),
+                SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 18),
+                  sliver: SliverGrid(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 165, mainAxisExtent: 108, crossAxisSpacing: 10, mainAxisSpacing: 10),
+                    delegate: SliverChildBuilderDelegate((context, i) {
+                      final entry = entries[i];
+                      return Material(color: surface, borderRadius: BorderRadius.circular(14),
+                        child: InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _open(entry.id),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(icons[i], color: ink, size: 30),
+                            const SizedBox(height: 10),
+                            Text(entry.label, textAlign: TextAlign.center,
+                              style: TextStyle(color: ink, fontSize: 13, fontWeight: FontWeight.w500)),
+                          ]),
+                        ));
+                    }, childCount: entries.length),
+                  )),
+                SliverToBoxAdapter(child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(children: [
+                    Text('POWERED BY', style: TextStyle(color: ink, fontSize: 10, letterSpacing: 2)),
+                    const SizedBox(height: 5),
+                    Text('JAMIA IMAM NAVAVI (RA)', style: TextStyle(color: ink, fontWeight: FontWeight.w600)),
+                  ]),
+                )),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -177,6 +117,5 @@ class ReferenceHome extends StatelessWidget {
 class _HomeEntry {
   final String id;
   final String label;
-
   const _HomeEntry(this.id, this.label);
 }
