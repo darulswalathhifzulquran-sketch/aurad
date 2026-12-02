@@ -189,6 +189,27 @@ class _MushafScreenState extends State<MushafScreen>
   late final Ticker _autoScrollTicker;
   Duration _lastAutoScrollElapsed = Duration.zero;
   double _autoScrollSpeed = 0;
+  final Set<int> _readingPointers = <int>{};
+  DateTime _resumeAutoScroll = DateTime.fromMillisecondsSinceEpoch(0);
+  Offset? _swipeStart;
+  void _pointerDown(PointerDownEvent e) {
+    if (_readingPointers.isEmpty) _swipeStart = e.position;
+    else _swipeStart = null;
+    _readingPointers.add(e.pointer);
+  }
+  void _pointerEnd(PointerEvent e) {
+    final start = _swipeStart;
+    _readingPointers.remove(e.pointer);
+    _resumeAutoScroll = DateTime.now().add(const Duration(milliseconds: 500));
+    if (_readingPointers.isEmpty) {
+      _swipeStart = null;
+      if (e is PointerUpEvent && start != null) {
+        final delta = e.position - start;
+        if (delta.dx.abs() > 65 && delta.dx.abs() > delta.dy.abs() * 1.6) _step(delta.dx > 0 ? 1 : -1);
+      }
+    }
+  }
+
   late int page;
 
   @override
@@ -219,6 +240,7 @@ class _MushafScreenState extends State<MushafScreen>
     if (!_pdfController.isReady) return;
     final delta = elapsed - _lastAutoScrollElapsed;
     _lastAutoScrollElapsed = elapsed;
+    if (_readingPointers.isNotEmpty || DateTime.now().isBefore(_resumeAutoScroll)) return;
     final seconds = (delta.inMicroseconds / Duration.microsecondsPerSecond)
         .clamp(0.0, 0.05)
         .toDouble();
@@ -389,7 +411,11 @@ class _MushafScreenState extends State<MushafScreen>
           ),
           body: Stack(
             children: [
-              PdfViewer.asset(
+              Listener(
+                onPointerDown: _pointerDown,
+                onPointerUp: _pointerEnd,
+                onPointerCancel: _pointerEnd,
+                child: PdfViewer.asset(
                 dark ? kQuranDarkPdfAsset : kQuranPdfAsset,
                 key: ValueKey('quran-pdf-${dark ? 'dark' : 'light'}'),
                 controller: _pdfController,
@@ -424,6 +450,7 @@ class _MushafScreenState extends State<MushafScreen>
                     ),
                   ),
                 ),
+              ),
               ),
               Positioned(
                 top: 0,
